@@ -63,6 +63,9 @@ public class SettingFragmentActivity extends Fragment {
 	private SharedPreferences sp1;
 	private Intent intent1 = new Intent();
 	
+	private static final String[] VOICE_STYLE_LABELS = {"Normal", "Audiobook", "Expressive"};
+	private static final int[] VOICE_STYLE_VALUES = {1, 0, 2};
+	
 	@NonNull
 	@Override
 	public View onCreateView(@NonNull LayoutInflater _inflater, @Nullable ViewGroup _container, @Nullable Bundle _savedInstanceState) {
@@ -71,6 +74,12 @@ public class SettingFragmentActivity extends Fragment {
 		FirebaseApp.initializeApp(getContext());
 		initializeLogic();
 		return binding.getRoot();
+	}
+	
+	@Override
+	public void onResume() {
+		super.onResume();
+		if (binding != null) _updateVoiceStyleAvailability();
 	}
 	
 	private void initialize(Bundle _savedInstanceState, View _view) {
@@ -169,6 +178,60 @@ public class SettingFragmentActivity extends Fragment {
 		});
 	}
 	
+	private void _setupVoiceStyle() {
+		binding.voiceStyleLinear.setOnClickListener(v -> {
+			String activeModelType = sp1.getString("active_model_type", "vits");
+			if ("kokoro".equalsIgnoreCase(activeModelType)) {
+				Snackbar.make(v, "Voice Style is available for Piper and MMS voices only.", Snackbar.LENGTH_SHORT).show();
+				return;
+			}
+			
+			int currentStyle = sp3.getInt("voice_style", 1);
+			int checkedIndex = 0;
+			for (int i = 0; i < VOICE_STYLE_VALUES.length; i++) {
+				if (VOICE_STYLE_VALUES[i] == currentStyle) {
+					checkedIndex = i;
+					break;
+				}
+			}
+			
+			final int[] selected = {checkedIndex};
+			new MaterialAlertDialogBuilder(getContext())
+			.setTitle("Voice Style & Tone")
+			.setSingleChoiceItems(VOICE_STYLE_LABELS, checkedIndex, (dialog, which) -> selected[0] = which)
+			.setPositiveButton("Apply", (dialog, which) -> {
+				sp3.edit().putInt("voice_style", VOICE_STYLE_VALUES[selected[0]]).apply();
+				_updateVoiceStyleSubtext();
+			})
+			.setNegativeButton("Cancel", null)
+			.show();
+		});
+		_updateVoiceStyleAvailability();
+	}
+	
+	private void _updateVoiceStyleAvailability() {
+		String activeModelType = sp1.getString("active_model_type", "vits");
+		boolean isKokoro = "kokoro".equalsIgnoreCase(activeModelType);
+		binding.voiceStyleLinear.setAlpha(isKokoro ? 0.4f : 1.0f);
+		if (isKokoro) {
+			binding.voiceStyleSubtextTv.setText("Unavailable for Kokoro models");
+		} else {
+			_updateVoiceStyleSubtext();
+		}
+	}
+	
+	private void _updateVoiceStyleSubtext() {
+		int style = sp3.getInt("voice_style", 1);
+		String label = "Normal";
+		for (int i = 0; i < VOICE_STYLE_VALUES.length; i++) {
+			if (VOICE_STYLE_VALUES[i] == style) {
+				label = VOICE_STYLE_LABELS[i];
+				break;
+			}
+		}
+		binding.voiceStyleSubtextTv.setText("Change reading style and tone • " + label);
+	}
+	
 	private void initializeLogic() {
 		// 1. App Version Setup (Dynamic fetch)
 		try {
@@ -257,6 +320,9 @@ public class SettingFragmentActivity extends Fragment {
 				sp3.edit().putBoolean("mms_models_enabled", false).apply();
 			}
 		});
+		
+		// Voice Style Setup (Piper/VITS and MMS only; Kokoro has no noise-scale control)
+		_setupVoiceStyle();
 		
 		// 3. Pitch SeekBar Setup
 		float currentPitch = sp3.getFloat("voice_pitch", 1.0f);
@@ -471,6 +537,7 @@ public class SettingFragmentActivity extends Fragment {
 				binding.seekbarPitch.setProgress(50);
 				binding.seekbarSpeed.setProgress(50);
 				binding.seekbarSilencePause.setProgress(20); 
+				_updateVoiceStyleAvailability();
 				
 				Snackbar.make(view, "Cache and models cleared successfully", Snackbar.LENGTH_SHORT)
 				.setBackgroundTint(Color.parseColor("#1D61FF")).setTextColor(Color.WHITE).show();
