@@ -204,13 +204,9 @@ public class GenerateFragmentActivity extends Fragment {
 					// NEW: Extract explicit MMS flag for loading the model safely
 					final boolean isMmsModel = params.modelType.equals("mms");
 					
-					java.util.List<String> sentences = new java.util.ArrayList<>();
-					String[] parts = params.text.split("(?<=[.!?\\n\u0964])\\s+");
-					for (String part : parts) {
-						if (!part.trim().isEmpty()) sentences.add(part.trim());
-					}
+					java.util.List<String> sentences = com.CodeBySonu.VoxSherpa.AudioEmotionHelper.splitIntoSentences(params.text);
+					if (sentences.isEmpty()) sentences.add(params.text);
 					final int totalSentences = sentences.size();
-					if (totalSentences == 0) sentences.add(params.text);
 					
 					binding.textview69.setText("GENERATING VOICE... 0/" + totalSentences);
 					

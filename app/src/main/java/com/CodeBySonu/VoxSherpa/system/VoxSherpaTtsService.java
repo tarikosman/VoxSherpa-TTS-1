@@ -580,11 +580,7 @@ public class VoxSherpaTtsService extends TextToSpeechService {
                 if (sampleRate <= 0) sampleRate = 22050;
             }
 
-            java.util.List<String> sentences = new java.util.ArrayList<>();
-            String[] parts = text.split("(?<=[.!?\\n|।])\\s+");
-            for (String part : parts) {
-                if (!part.trim().isEmpty()) sentences.add(part.trim());
-            }
+            java.util.List<String> sentences = AudioEmotionHelper.splitIntoSentences(text);
             if (sentences.isEmpty()) sentences.add(text);
 
             boolean hasAudioStarted = false; 
